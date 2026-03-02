@@ -1,0 +1,101 @@
+# Nix Project | CI/CD Configuration
+default:
+    image: nixos/nix:latest
+    tags:
+      - docker
+    cache:
+      key:
+        files:
+          - flake.lock
+      paths:
+        - /nix/store
+
+variables:
+  NIX_CONFIG: "experimental-features = nix-command flakes"
+  PACKAGE_REGISTRY_URL: "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/${CI_PROJECT_NAME}/${CI_COMMIT_TAG}"
+
+stages:
+  - build
+  - lint
+  - test
+  - release
+
+build-job:
+  stage: build
+  rules:
+    - changes:
+        - "**/*.go"
+        - .gitlab-ci.yml
+  script:
+    - echo "> Compiling the code..."
+    - nix develop --command make build
+    - echo "> Compile complete."
+
+unit-test-job:
+  stage: test
+  rules:
+    - changes:
+        - "**/*.go"
+        - .gitlab-ci.yml
+  script:
+    - echo "> Running unit tests..."
+    - nix develop --command make test
+
+linter-job:
+  stage: lint
+  rules:
+    - changes:
+        - "**/*.go"
+        - .gitlab-ci.yml
+        - .golangci.yml
+  allow_failure: true
+  script:
+    - echo "> Linting code..."
+    - nix develop --command make lint
+
+
+# RELEASE CI
+# --------------------------------------------------
+
+## Release stage jobs to generate binaries on tag.
+build-binaries:
+  stage: release
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+(-[a-z0-9.]+)?$/'
+  script:
+    - echo "> Building binaries..."
+    - nix develop --command make release
+  artifacts:
+    paths:
+      - bin/
+
+# Upload binaries to the package registry.
+upload-binaries:
+  stage: release
+  image: curlimages/curl:latest
+  needs: ["build-binaries"]
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+(-[a-z0-9.]+)?$/'
+  script:
+    - echo "> Uploading binaries..."
+    - |+
+      for file in bin/*; do
+        curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${PACKAGE_REGISTRY_URL}/$(basename "$file")";
+      done
+
+# Generate a release on the project.
+release:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  needs: ["upload-binaries"]
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+(-[a-z0-9.]+)?$/'
+  script:
+    - echo "> Generating the release..."
+    - |+
+      ASSETS_LINKS=""
+      for file in bin/*; do
+        echo ">> Adding asset: $(basename "$file")"
+        ASSETS_LINKS="${ASSETS_LINKS} --assets-link {\"name\":\"$(basename "$file")\",\"url\":\"${PACKAGE_REGISTRY_URL}/$(basename "$file")\",\"link_type\":\"package\"}"
+      done
+      release-cli create --name $CI_COMMIT_TAG --description "$CI_COMMIT_TAG_MESSAGE" --ref $CI_COMMIT_TAG --tag-name $CI_COMMIT_TAG $ASSETS_LINKS

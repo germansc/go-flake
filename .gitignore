@@ -1,0 +1,31 @@
+# Go outputs
+/bin
+/dist
+
+# Local Go module and build cache (managed by the flake's shellHook)
+.cache/
+
+# Test cache and coverage
+*.out
+coverage.html
+
+# Nix stuff
+result
+result-*
+
+# Logs
+*.log
+*.log.*
+
+# Environment
+.direnv
+.env
+.env.*
+!.env.example
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store

@@ -1,0 +1,92 @@
+# .golangci.yml
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+  build-tags: []
+
+linters:
+  default: none
+  enable:
+    # Core / fast linters
+    - errcheck      # Check for unchecked errors
+    - govet         # Reports suspicious constructs
+    - ineffassign   # Detects unused assignments
+    - staticcheck   # Go static analysis
+
+    # Code quality
+    - gosec         # Security issues
+    - misspell      # Spelling errors in comments/strings
+    - revive        # Drop-in replacement for golint
+    - whitespace    # Trailing whitespace
+
+    # More strict linters
+    - bodyclose     # Check HTTP response bodies are closed
+    - dupl          # Code clone detection
+    - gocritic      # Sophisticated Go critic
+    - noctx         # HTTP requests made without context.Context
+    - prealloc      # Slice declarations that could be preallocated
+    - unconvert     # Unnecessary type conversions
+
+  settings:
+    errcheck:
+      # Intentionally minimal exclusions — suppress per-call-site with
+      # //nolint:errcheck when truly intentional.
+      exclude-functions:
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
+
+    gocritic:
+      enabled-tags:
+        - performance
+        - style
+      disabled-checks:
+        - hugeParam
+        - rangeValCopy
+
+    gosec:
+      excludes:
+        - G104  # Errors not being checked — already covered by errcheck
+
+    revive:
+      rules:
+        - name: exported
+          disabled: false
+        - name: package-comments
+          disabled: false
+        - name: error-strings
+          disabled: false
+        - name: unused-parameter
+          disabled: false
+
+    dupl:
+      threshold: 150
+
+  exclusions:
+    rules:
+      # Relax certain linters in test files
+      - path: _test\.go
+        linters:
+          - dupl
+          - gosec
+          - noctx
+
+      # go:generate directives are not exported API — skip doc rules
+      - source: "^//go:generate "
+        linters:
+          - revive
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
+severity:
+  default: error
+  case-sensitive: false
