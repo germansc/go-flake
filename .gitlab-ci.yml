@@ -24,8 +24,8 @@ build-job:
   stage: build
   rules:
     - changes:
-        - "**/*.go"
-        - .gitlab-ci.yml
+      - "**/*.go"
+      - .gitlab-ci.yml
   script:
     - echo "> Compiling the code..."
     - nix develop --command make build
@@ -35,8 +35,8 @@ unit-test-job:
   stage: test
   rules:
     - changes:
-        - "**/*.go"
-        - .gitlab-ci.yml
+      - "**/*.go"
+      - .gitlab-ci.yml
   script:
     - echo "> Running unit tests..."
     - nix develop --command make test
@@ -45,9 +45,9 @@ linter-job:
   stage: lint
   rules:
     - changes:
-        - "**/*.go"
-        - .gitlab-ci.yml
-        - .golangci.yml
+      - "**/*.go"
+      - .gitlab-ci.yml
+      - .golangci.yml
   allow_failure: true
   script:
     - echo "> Linting code..."
