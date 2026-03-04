@@ -53,6 +53,26 @@ linter-job:
     - echo "> Linting code..."
     - nix develop --command make lint
 
+format-job:
+  stage: lint
+  rules:
+    - changes:
+      - "**/*.go"
+      - .gitlab-ci.yml
+  allow_failure: true
+  script:
+    - |
+      files=$(nix develop --command make fmt)
+      if [ -n "$files" ]; then
+        echo "==============================================================="
+        echo "Unformatted files:"
+        echo "$files"
+        echo "==============================================================="
+        exit 1
+      else
+        echo "All files adhere to format"
+      fi
+
 
 # RELEASE CI
 # --------------------------------------------------

@@ -56,9 +56,8 @@ run: ## Run the project (set ARGS="-flag1 -flag2" to pass options)
 	$(GOTOOL) run ./cmd/$(PROJECT_NAME) $(ARGS)
 
 .PHONY: fmt
-fmt: ## Format source code with gofmt and goimports
-	$(GOTOOL) fmt ./...
-	goimports -l -w .
+fmt: ## Format source code with gofumpt
+	@gofumpt -l -w .
 
 .PHONY: lint
 lint: ## Run golangci-lint

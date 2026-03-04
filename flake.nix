@@ -19,6 +19,7 @@
             pkgs.gopls
             pkgs.golangci-lint
             pkgs.go-critic
+            pkgs.gofumpt
 
             # Debugger and Test helper
             pkgs.delve
